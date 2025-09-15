@@ -1,0 +1,12 @@
+<h2>professionals</h2>
+<div style="display:flex; gap:.5rem; margin:.5rem 0">
+  <input placeholder="full name" [(ngModel)]="model.fullName">
+  <input placeholder="email" [(ngModel)]="model.email">
+  <input placeholder="phone" [(ngModel)]="model.phone">
+  <input placeholder="specialty" [(ngModel)]="model.specialty">
+  <button (click)="add()">add</button>
+</div>
+<ul>
+  <li *ngFor="let p of pros">{{ p.fullName }} — {{ p.specialty }} — {{ p.email }}</li>
+</ul>
+

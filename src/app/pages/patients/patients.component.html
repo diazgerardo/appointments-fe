@@ -1,0 +1,11 @@
+<h2>patients</h2>
+<div style="display:flex; gap:.5rem; margin:.5rem 0">
+  <input placeholder="full name" [(ngModel)]="model.fullName">
+  <input placeholder="email" [(ngModel)]="model.email">
+  <input placeholder="phone" [(ngModel)]="model.phone">
+  <button (click)="add()">add</button>
+</div>
+<ul>
+  <li *ngFor="let x of items">{{ x.fullName }} — {{ x.email }}</li>
+</ul>
+

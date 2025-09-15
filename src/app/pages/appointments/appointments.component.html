@@ -1,0 +1,36 @@
+<h2>appointments</h2>
+
+<section style="display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin:.5rem 0">
+  <label>professional
+    <select [(ngModel)]="proId" (change)="refreshDay()">
+      <option [ngValue]="''">-- select --</option>
+      <option *ngFor="let p of pros" [ngValue]="p.id">{{ p.fullName }}</option>
+    </select>
+  </label>
+
+  <label>patient
+    <select [(ngModel)]="patId">
+      <option [ngValue]="''">-- select --</option>
+      <option *ngFor="let p of pats" [ngValue]="p.id">{{ p.fullName }}</option>
+    </select>
+  </label>
+
+  <label>start (local) <input type="datetime-local" [(ngModel)]="startLocal"></label>
+  <label>end (local)   <input type="datetime-local" [(ngModel)]="endLocal"></label>
+  <label>notes         <input type="text" [(ngModel)]="notes"></label>
+  <button (click)="create()">create</button>
+</section>
+
+<section style="margin-top:1rem">
+  <label>day (local) <input type="date" [(ngModel)]="dateView" (change)="refreshDay()"></label>
+  <button (click)="refreshDay()">refresh</button>
+
+  <ul>
+    <li *ngFor="let a of items">
+      {{ a.startUtc | date:'short' }} - {{ a.endUtc | date:'short' }}
+      | patient: {{ nameForPatient(a.patientId) }}
+      | status: {{ a.status || 'SCHEDULED' }}
+    </li>
+  </ul>
+</section>
+
