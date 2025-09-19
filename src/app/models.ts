@@ -40,3 +40,28 @@ export interface Appointment {
   locationType?: LocationType;
   locationName?: string;
 }
+// --- Disponibilidad / Turnos (Fase 2)
+export interface BlockDTO {
+  id?: string;
+  professionalId: number;
+  startTs: string; // ISO UTC
+  endTs: string;   // ISO UTC
+  reason?: string; // "OPEN"
+  open?: boolean;
+}
+
+export interface SlotDTO {
+  startTs: string; // ISO UTC
+  endTs: string;   // ISO UTC
+}
+
+export interface BookRequest {
+  professionalId: number;
+  patientId: number;
+  startTs: string;
+  endTs: string;
+}
+
+export interface CancelRequest {
+  reason: string;
+}

@@ -2,7 +2,7 @@
 
 <section style="display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin:.5rem 0">
   <label>professional
-    <select [(ngModel)]="proId" (change)="refreshDay()">
+    <select [(ngModel)]="proId" (change)="loadAvailability()">
       <option [ngValue]="''">-- select --</option>
       <option *ngFor="let p of pros" [ngValue]="p.id">{{ p.fullName }}</option>
     </select>
@@ -15,22 +15,31 @@
     </select>
   </label>
 
-  <label>start (local) <input type="datetime-local" [(ngModel)]="startLocal"></label>
-  <label>end (local)   <input type="datetime-local" [(ngModel)]="endLocal"></label>
-  <label>notes         <input type="text" [(ngModel)]="notes"></label>
-  <button (click)="create()">create</button>
+  <label>day (local)
+    <input type="date" [(ngModel)]="day" (change)="loadAvailability()">
+  </label>
+
+  <label>slot minutes
+    <input type="number" min="5" max="120" step="5" [(ngModel)]="slotMinutes" (change)="loadAvailability()">
+  </label>
 </section>
 
-<section style="margin-top:1rem">
-  <label>day (local) <input type="date" [(ngModel)]="dateView" (change)="refreshDay()"></label>
-  <button (click)="refreshDay()">refresh</button>
-
-  <ul>
-    <li *ngFor="let a of items">
-      {{ a.startUtc | date:'short' }} - {{ a.endUtc | date:'short' }}
-      | patient: {{ nameForPatient(a.patientId) }}
-      | status: {{ a.status || 'SCHEDULED' }}
-    </li>
-  </ul>
+<!-- Availability grid -->
+<section *ngIf="avail.length; else noSlots" style="display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+  <label *ngFor="let s of avail" class="slot" [class.selected]="isSelected(s)">
+    <input type="checkbox" [checked]="isSelected(s)" (change)="toggleSlot(s)">
+    <span>{{ s.startUtc | date:'shortTime' }}–{{ s.endUtc | date:'shortTime' }}</span>
+    <small>free: {{ s.capacityRemaining }}</small>
+    <small>{{ s.locationType }}{{ s.locationName ? ' · ' + s.locationName : '' }}</small>
+  </label>
 </section>
+
+<ng-template #noSlots>
+  <p>No available slots for this day.</p>
+</ng-template>
+
+<div style="margin-top:1rem">
+  <label>notes <input type="text" [(ngModel)]="notes"></label>
+  <button (click)="bookSelected()" [disabled]="!proId || !patId || !selected.size">Book selected</button>
+</div>
 

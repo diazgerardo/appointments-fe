@@ -1,1 +1,12 @@
 /* You can add global styles to this file, and also import other style files */
+
+.slot {
+  display: grid;
+  gap: .15rem;
+  padding: .5rem .75rem;
+  border: 1px solid #ddd; border-radius: .5rem;
+  align-content: start;
+}
+.slot.selected { border-color: #3b82f6; background: #eff6ff; }
+.slot input { margin-right: .5rem; }
+

@@ -6,6 +6,16 @@ import { ProfessionalsService } from '../../services/professionals.service';
 import { PatientsService } from '../../services/patients.service';
 import { Appointment, Patient, Professional } from '../../models';
 
+// keep in-sync with backend dto fields
+type LocationType = 'PRIVATE' | 'HOSPITAL';
+interface SlotAvailabilityDto {
+  startUtc: string;
+  endUtc: string;
+  capacityRemaining: number;
+  locationType: LocationType;
+  locationName?: string;
+}
+
 @Component({
   selector: 'app-appointments',
   standalone: true,
@@ -13,51 +23,103 @@ import { Appointment, Patient, Professional } from '../../models';
   templateUrl: './appointments.component.html'
 })
 export class AppointmentsComponent {
+  // data sources
   pros: Professional[] = [];
   pats: Patient[] = [];
-  items: Appointment[] = [];
 
+  // UI state
   proId = '';
   patId = '';
-  startLocal = ''; // yyyy-MM-ddTHH:mm
-  endLocal = '';
+  day = '';                 // yyyy-MM-dd (from <input type="date">)
+  slotMinutes = 30;
   notes = '';
-  dateView = '';
+
+  // availability + selection
+  avail: SlotAvailabilityDto[] = [];
+  selected = new Set<string>(); // key = startUtc ISO string
+
+  // optional feedback
+  loading = false;
+  error: string | null = null;
 
   constructor(
     private apis: AppointmentsService,
     private proApi: ProfessionalsService,
     private patApi: PatientsService
   ) {
-    this.proApi.list().subscribe(d => this.pros = d);
-    this.patApi.list().subscribe(d => this.pats = d);
+    // preload professionals and patients
+    this.proApi.list().subscribe({
+      next: d => this.pros = d,
+      error: () => this.error = 'Failed to load professionals'
+    });
+    this.patApi.list().subscribe({
+      next: d => this.pats = d,
+      error: () => this.error = 'Failed to load patients'
+    });
   }
 
-  private toUtcIso(local: string): string { return new Date(local).toISOString(); }
+  /** Refresh the availability grid for current (proId, day, slotMinutes) */
+  loadAvailability(): void {
+    this.error = null;
+    this.selected.clear();
+    this.avail = [];
 
-  create() {
-    if (!this.proId || !this.patId || !this.startLocal || !this.endLocal) return;
-    const a: Appointment = {
-      professionalId: this.proId,
-      patientId: this.patId,
-      startUtc: this.toUtcIso(this.startLocal),
-      endUtc: this.toUtcIso(this.endLocal),
-      notes: this.notes
+    if (!this.proId || !this.day || this.slotMinutes <= 0) return;
+
+    this.loading = true;
+    this.apis.getAvailability(this.proId, this.day, this.slotMinutes)
+      .subscribe({
+        next: d => { this.avail = d ?? []; this.loading = false; },
+        error: () => { this.error = 'Failed to load availability'; this.loading = false; }
+      });
+  }
+
+  /** Checkbox click toggles a slot selection */
+  toggleSlot(s: SlotAvailabilityDto): void {
+    const key = s.startUtc;
+    if (this.selected.has(key)) this.selected.delete(key);
+    else this.selected.add(key);
+  }
+
+  isSelected(s: SlotAvailabilityDto): boolean {
+    return this.selected.has(s.startUtc);
+  }
+
+  /** Book all selected slots; sequentially to keep logs simple (can parallelize later) */
+  bookSelected(): void {
+    this.error = null;
+    if (!this.proId || !this.patId || this.selected.size === 0) return;
+
+    // gather the selected slots in chronological order for a predictable flow
+    const chosen = this.avail
+      .filter(s => this.selected.has(s.startUtc))
+      .sort((a, b) => a.startUtc.localeCompare(b.startUtc));
+
+    const step = () => {
+      const s = chosen.shift();
+      if (!s) {
+        // done → refresh availability so the grid reflects new capacity
+        this.selected.clear();
+        this.loadAvailability();
+        return;
+      }
+      const payload: Appointment = {
+        professionalId: this.proId,
+        patientId: this.patId,
+        startUtc: s.startUtc,
+        endUtc: s.endUtc,
+        notes: this.notes || ''
+      };
+      this.apis.create(payload).subscribe({
+        next: () => step(),
+        error: () => {
+          // keep going even if one fails; you can collect/report errors if you want
+          step();
+        }
+      });
     };
-    this.apis.create(a).subscribe(() => { this.notes = ''; this.refreshDay(); });
-  }
 
-  refreshDay() {
-    if (!this.proId || !this.dateView) return;
-    const from = new Date(this.dateView + 'T00:00').toISOString();
-    const to   = new Date(this.dateView + 'T23:59').toISOString();
-    this.apis.byProfessional(this.proId, from, to).subscribe(d => this.items = d);
+    step();
   }
-  
-  nameForPatient(id: string): string {
-    const p = this.pats?.find(x => x.id === id);
-    return p?.fullName ?? id;
-  }
-
 }
 

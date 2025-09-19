@@ -8,5 +8,6 @@ export const routes: Routes = [
   { path: 'appointments', component: AppointmentsComponent },
   { path: 'professionals', component: ProfessionalsComponent },
   { path: 'patients', component: PatientsComponent },
+  { path: 'slots', loadComponent: () => import('./pages/slots/slots.component').then(m => m.SlotsComponent) },
 ];
 
